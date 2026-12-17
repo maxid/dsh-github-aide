@@ -330,6 +330,7 @@ check('apply() mounts the four documented webServer routes', () => {
   for (const route of wired.routes) {
     if (route.kind !== 'exact') throw new Error(`${route.path} is not an exact route`)
     if (typeof route.handler !== 'function') throw new Error(`${route.path} has no handler`)
+    if (route.auth !== 'required') throw new Error(`${route.path} must require an authenticated DSH session`)
     if (route.disposed !== false) throw new Error(`${route.path} was already disposed before cleanup`)
   }
 })

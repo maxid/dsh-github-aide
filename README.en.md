@@ -33,7 +33,7 @@ DSH:  Published 12 changed files to maxid/my-project (branch main).
 
 ## Requirements
 
-- DeepSeek Harness `>=0.2.1-rc.3 <0.3.0-0` (verified on `0.2.1-rc.5` and on the current desktop build `0.2.1-rc.3`)
+- DeepSeek Harness `^0.3.0-rc.3` (verified on `0.3.0-rc.3`; on `0.2.x` stay on the old tag `dsh-v0.2.1-rc.5`)
 - Node.js **22+**
 - `git` on `PATH` (no `gh` CLI needed)
 - A GitHub personal access token
@@ -44,15 +44,16 @@ Each tag mirrors one official [DeepSeek Harness release](https://github.com/deep
 
 | DSH version | Plugin tag | Verification |
 |---|---|---|
-| `0.2.1-rc.5` (latest) | `dsh-v0.2.1-rc.5` | ✅ booted a real Web profile on 2026-11-02: host tools/settings/routes registered, client bundle loaded |
-| `0.2.1-rc.3` (current desktop) | `dsh-v0.2.1-rc.3` | ✅ daily desktop use (tools and panel both work) |
+| `0.3.0-rc.3` (latest / current desktop) | `dsh-v0.3.0-rc.3` | ✅ booted a real Web profile on 2026-12-17: host tools/settings/routes registered; headless Chrome rendered the “GitHub Aide” sidebar entry, clicking it rendered the main panel and fetched its status (401 anonymously, 200 signed in) |
+| `0.2.1-rc.5` (0.2.x line) | `dsh-v0.2.1-rc.5` | ✅ booted a real Web profile on 2026-11-02: host tools/settings/routes registered, client bundle loaded |
+| `0.2.1-rc.3` (0.2.1 baseline) | `dsh-v0.2.1-rc.3` | ✅ daily desktop use at the time (tools and panel both work) |
 
-`engines.dsh` declares `>=0.2.1-rc.3 <0.3.0-0` (the `-0` also puts 0.3 prereleases outside the boundary): DSH versions inside that range need no tag switch; when DSH reaches `0.3` (including alpha/rc) this plugin publishes the matching tag first.
+`engines.dsh` declares `^0.3.0-rc.3` (that is `>=0.3.0-rc.3 <0.4.0-0`): it accepts 0.3.0-rc.3, later 0.3.0-rc.x, 0.3.0 final and 0.3.x, and rejects 0.2.x and 0.4.0 (prereleases included). Since DSH 0.3, route admission requires a signed-in DSH session by default; this plugin states `auth: 'required'` explicitly on its panel routes. DSH 0.2.x keeps using `dsh-v0.2.1-rc.5`.
 
 Install for a specific DSH version:
 
 ```bash
-dsh plugin --profile desktop add "github:maxid/dsh-github-aide#dsh-v0.2.1-rc.5"
+dsh plugin --profile desktop add "github:maxid/dsh-github-aide#dsh-v0.3.0-rc.3"
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for details.
@@ -192,17 +193,19 @@ Everything runs offline: no DSH packages, no network, no real GitHub token.
 
 ### Real DSH version check
 
-Cross-version compatibility is verified against real runtimes (see the version-tag table). For `0.2.1-rc.5`:
+Cross-version compatibility is verified against real runtimes (see the version-tag table). For `0.3.0-rc.3`:
 
 ```bash
 # isolated DSH home, so the desktop profile is untouched
 export DSH_HOME=/tmp/dsh-rc5-home
 dsh plugin --profile compat add "link:$PWD"
 dsh --profile compat --no-open --port 3199
-curl -s "http://127.0.0.1:3199/plugins/dsh-github-aide/status"
+# Since DSH 0.3, sign in like a browser with the printed token URL first to get a session cookie:
+curl -sSL -c cookies.txt "http://127.0.0.1:3199/?token=<token printed at startup>" > /dev/null
+curl -s -b cookies.txt "http://127.0.0.1:3199/plugins/dsh-github-aide/status"
 ```
 
-`status` reporting `capabilities.tools/credentials/webServer` as `true` proves the host half registered its tools, settings, and routes on a real DSH runtime.
+`status` reporting `capabilities.tools/credentials/webServer` as `true` proves the host half registered its tools, settings, and routes on a real DSH runtime. Since DSH 0.3 the route requires a signed-in session: send the cookie obtained by opening the printed login URL (anonymous requests get 401).
 
 ## Layout
 

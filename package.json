@@ -1,6 +1,6 @@
 {
   "name": "dsh-github-aide",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "displayName": "DSH GitHub Aide",
   "description": "Publish a workspace or project directory to GitHub from DeepSeek Harness: read-only preflight, secret scan, .gitignore generation, repo creation, commit, divergence handling, and push — with the token held in the DSH credential store.",
   "keywords": [
@@ -47,7 +47,7 @@
   },
   "engines": {
     "node": ">=22.0.0",
-    "dsh": ">=0.2.1-rc.3 <0.3.0-0"
+    "dsh": "^0.3.0-rc.3"
   },
   "dsh": {
     "bundle": {

@@ -655,7 +655,10 @@ function registerRoutes(ctx, readConfig) {
 
   const disposers = []
   const route = (path, handler) => {
-    disposers.push(webServer.register({ kind: 'exact', path, handler }))
+    /* DSH 0.3 route admission: the panel is served only inside an authenticated
+       DSH session. `required` is also the WebServer default; state it so the
+       plugin never opens anonymous access by omission. */
+    disposers.push(webServer.register({ kind: 'exact', path, handler, auth: 'required' }))
   }
   const allowed = (req, res, method) => {
     if (req.method === method || (method === 'GET' && req.method === 'HEAD')) return true
