@@ -33,7 +33,7 @@ DSH:  Published 12 changed files to maxid/my-project (branch main).
 
 ## Requirements
 
-- DeepSeek Harness `^0.3.0-rc.3` (verified on `0.3.0-rc.3`; on `0.2.x` stay on the old tag `dsh-v0.2.1-rc.5`)
+- DeepSeek Harness `^0.3.0-rc.4` (verified on `0.3.0-rc.4`; on `0.3.0-rc.3` or older stay on the matching old tag)
 - Node.js **22+**
 - `git` on `PATH` (no `gh` CLI needed)
 - A GitHub personal access token
@@ -44,16 +44,17 @@ Each tag mirrors one official [DeepSeek Harness release](https://github.com/deep
 
 | DSH version | Plugin tag | Verification |
 |---|---|---|
-| `0.3.0-rc.3` (latest / current desktop) | `dsh-v0.3.0-rc.3` | ✅ booted a real Web profile on 2026-12-17: host tools/settings/routes registered; headless Chrome rendered the “GitHub Aide” sidebar entry, clicking it rendered the main panel and fetched its status (401 anonymously, 200 signed in) |
+| `0.3.0-rc.4` (latest / current desktop) | `dsh-v0.3.0-rc.4` | ✅ booted a real Web profile on 2026-12-19: host tools/settings/routes registered (401 anonymously, 200 signed in) and the client bundle is in the client graph (runtime code is byte-identical to 0.1.2, whose sidebar entry was rendered by headless Chrome on rc.4 on 2026-12-18) |
+| `0.3.0-rc.3` | `dsh-v0.3.0-rc.3` | ✅ booted a real Web profile on 2026-12-17: host tools/settings/routes registered; headless Chrome rendered the “GitHub Aide” sidebar entry, clicking it rendered the main panel and fetched its status (401 anonymously, 200 signed in) |
 | `0.2.1-rc.5` (0.2.x line) | `dsh-v0.2.1-rc.5` | ✅ booted a real Web profile on 2026-11-02: host tools/settings/routes registered, client bundle loaded |
 | `0.2.1-rc.3` (0.2.1 baseline) | `dsh-v0.2.1-rc.3` | ✅ daily desktop use at the time (tools and panel both work) |
 
-`engines.dsh` declares `^0.3.0-rc.3` (that is `>=0.3.0-rc.3 <0.4.0-0`): it accepts 0.3.0-rc.3, later 0.3.0-rc.x, 0.3.0 final and 0.3.x, and rejects 0.2.x and 0.4.0 (prereleases included). Since DSH 0.3, route admission requires a signed-in DSH session by default; this plugin states `auth: 'required'` explicitly on its panel routes. DSH 0.2.x keeps using `dsh-v0.2.1-rc.5`.
+`engines.dsh` declares `^0.3.0-rc.4` (that is `>=0.3.0-rc.4 <0.4.0-0`): it accepts 0.3.0-rc.4, later 0.3.0-rc.x, 0.3.0 final and 0.3.x, and rejects 0.3.0-rc.3 or older and 0.4.0 (prereleases included). Older DSH versions keep using their matching old tag (for example `0.3.0-rc.3` uses `dsh-v0.3.0-rc.3`, `0.2.x` uses `dsh-v0.2.1-rc.5`). Since DSH 0.3, route admission requires a signed-in DSH session by default; this plugin states `auth: 'required'` explicitly on its panel routes.
 
 Install for a specific DSH version:
 
 ```bash
-dsh plugin --profile desktop add "github:maxid/dsh-github-aide#dsh-v0.3.0-rc.3"
+dsh plugin --profile desktop add "github:maxid/dsh-github-aide#dsh-v0.3.0-rc.4"
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for details.
@@ -193,7 +194,7 @@ Everything runs offline: no DSH packages, no network, no real GitHub token.
 
 ### Real DSH version check
 
-Cross-version compatibility is verified against real runtimes (see the version-tag table). For `0.3.0-rc.3`:
+Cross-version compatibility is verified against real runtimes (see the version-tag table). For `0.3.0-rc.4`:
 
 ```bash
 # isolated DSH home, so the desktop profile is untouched

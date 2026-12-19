@@ -2,6 +2,23 @@
 
 本仓库的 tag 与 [DeepSeek Harness 官方版本](https://github.com/deepseek-ai/deepseek-harness/releases)一一对应，命名沿用官方的 `dsh-v<版本>`。一个 tag 表示"该插件状态已在这个 DSH 版本上验证"。
 
+## dsh-v0.3.0-rc.4 — 2026-12-19
+
+适配 DSH `0.3.0-rc.4`（当前最新 / 当前桌面版），跟随官方版本发布对应的 rc.4 tag。
+
+### 变更
+
+- `engines.dsh` 由 `^0.3.0-rc.3` 调整为 `^0.3.0-rc.4`（即 `>=0.3.0-rc.4 <0.4.0-0`）：0.3.0-rc.4 及之后的 0.3.x 可安装；0.3.0-rc.3 及更早版本继续固定旧 tag（`dsh-v0.3.0-rc.3` / `dsh-v0.2.1-rc.5`）。
+- 版本 `0.1.2` → `0.1.3`；运行时 Host/Client 代码无需改动（沿用 0.1.2 的 `auth: 'required'` 路由准入适配）。
+- README / README.en 更新版本对应表、`engines.dsh` 说明与安装命令；新增本条目。
+
+### 验证
+
+- 在隔离的 `DSH_HOME` 中把当前桌面 profile 复制一份，用 `link:` 方式装入本仓库并以 DSH `0.3.0-rc.4` CLI 启动 Web：无本插件相关的跳过/报错。
+- Host：`GET /plugins/dsh-github-aide/status` 匿名 401；带登录 Cookie 返回 200，`capabilities.tools/credentials/webServer` 均为 `true`。
+- Client：`dsh-github-aide/client.js` 进入客户端 bundle 图；`index.js`、`client.js` 与 `lib/*` 与 0.1.2 逐字节相同（0.1.2 已于 2026-12-18 在 DSH 0.3.0-rc.4 上由无头 Chrome 验证：client bundle 加载、侧边栏「GitHub Aide」入口渲染；其主面板在 0.3.0-rc.3 上验证过点击打开与状态拉取）。
+- 离线：`node --test test/*.test.mjs`（128 项）、`test/verify.mjs`（32 项）、`scripts/apply-harness.mjs`（12 项）、`scripts/live-smoke.mjs`（11 项）全部通过。
+
 ## dsh-v0.3.0-rc.3 — 2026-12-17
 
 适配 DSH `0.3.0-rc.3`（当前最新正式候选）。DSH 升级到 0.3 后旧声明 `>=0.2.1-rc.3 <0.3.0-0` 被拒绝加载，本版本重新验证并发布 0.3 线的 tag。
