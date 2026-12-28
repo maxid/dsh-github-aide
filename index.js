@@ -25,7 +25,7 @@ import {
   NAMESPACE,
   TOKEN_ENV_VARS,
   createTokenStore,
-  normalizeConfig,
+  readLiveConfig,
   resolveToken,
 } from './lib/config.js'
 import { createGitHubApi } from './lib/github.js'
@@ -40,9 +40,12 @@ export const name = 'dsh-github-aide'
  * Services required before this plugin can be applied.
  *
  * `webServer` is deliberately absent: the routes are mounted only when that
- * service exists, so a headless harness still gets the tools.
+ * service exists, so a headless harness still gets the tools. `settings` is
+ * also absent: DSH 0.4 exposes the exported volatile Config through
+ * SettingsForms without a per-plugin registration, so the plugin does not
+ * depend on that service to run.
  */
-export const inject = ['settings', 'credentials', 'tools']
+export const inject = ['credentials', 'tools']
 
 /** Credential record holding the personal access token, under this plugin's scope. */
 export const TOKEN_RECORD = credentialKey('dsh-github-aide', 'configuration')
@@ -173,21 +176,12 @@ function renderConfigure(value) {
 }
 
 /**
- * Read the current resolved settings, tolerating a harness that has no settings service.
- * @param {object|null} scope - registered settings scope, when available.
- * @param {object} loaderConfig - the config the loader resolved from the patch layer.
- * @returns {object} the normalized configuration.
+ * Read the current live config from the Loader's Config references.
+ * @param {object} loaderConfig - Cordis config (`volatile` fields expose `.get()`).
+ * @returns {() => object} normalized config reader.
  */
-function configReader(scope, loaderConfig) {
-  return () => {
-    let live = {}
-    try {
-      live = scope?.get() ?? {}
-    } catch {
-      live = {}
-    }
-    return normalizeConfig({ ...DEFAULTS, ...(loaderConfig ?? {}), ...live })
-  }
+function configReader(loaderConfig) {
+  return () => readLiveConfig(loaderConfig)
 }
 
 /**
@@ -777,23 +771,18 @@ function fakeExec() {
 }
 
 /**
- * Register the plugin: one settings namespace, three tools, and (when present)
- * the browser routes.
+ * Register the plugin: three tools and (when present) the browser routes.
+ *
+ * DSH 0.4 no longer accepts `settings.register(namespace, schema, options)`.
+ * The exported Config marks each editable field `.volatile()`, so the Loader
+ * passes live Config references that SettingsForms can describe and update.
+ * The references are read on every call through `configReader`.
  * @param {object} ctx - Cordis context.
- * @param {object} [loaderConfig] - resolved config from the patch layer.
+ * @param {object} [loaderConfig] - live Config references resolved by the Loader.
  * @returns {void}
  */
 export function apply(ctx, loaderConfig) {
-  /* One registration, one owner scope: registering the same namespace twice is a
-     hard failure in the settings service. */
-  let scope = null
-  const settings = typeof ctx.get === 'function' ? ctx.get('settings') : undefined
-  if (settings && typeof settings.register === 'function') {
-    scope = settings.register(NAMESPACE, Config, { applies: 'live' })
-  } else {
-    ctx.logger?.warn?.('github-aide: no settings service; using patch-layer defaults only')
-  }
-  const readConfig = configReader(scope, loaderConfig)
+  const readConfig = configReader(loaderConfig)
 
   ctx.tools.register(publishTool(ctx, readConfig))
   ctx.tools.register(statusTool(ctx, readConfig))
@@ -804,25 +793,34 @@ export function apply(ctx, loaderConfig) {
   ctx.logger?.info?.('github-aide: ready (namespace=%s)', NAMESPACE)
 }
 
-/** Live plugin configuration, edited under Settings → Plugins. */
+/** Live plugin configuration (volatile references exposed through SettingsForms). */
 export const Config = z.object({
   owner: z.string().default(DEFAULTS.owner)
-    .description('GitHub account that owns new repositories. Empty means the token\'s own user.'),
+    .description('GitHub account that owns new repositories. Empty means the token\'s own user.')
+    .volatile(),
   visibility: z.union([z.const('private'), z.const('public'), z.const('internal')])
     .default(DEFAULTS.visibility)
-    .description('Visibility for newly created repositories.'),
+    .description('Visibility for newly created repositories.')
+    .volatile(),
   autoInit: z.boolean().default(DEFAULTS.autoInit)
-    .description('Let GitHub create an initial commit. Keep this off so the first push is accepted.'),
+    .description('Let GitHub create an initial commit. Keep this off so the first push is accepted.')
+    .volatile(),
   branch: z.string().default(DEFAULTS.branch)
-    .description('Branch to push. Empty keeps the repository\'s current branch, then main.'),
+    .description('Branch to push. Empty keeps the repository\'s current branch, then main.')
+    .volatile(),
   commitMessage: z.string().default(DEFAULTS.commitMessage)
-    .description('Commit message. Empty uses "Initial commit" for a new repository and "chore: publish" afterwards.'),
+    .description('Commit message. Empty uses "Initial commit" for a new repository and "chore: publish" afterwards.')
+    .volatile(),
   allowSensitive: z.boolean().default(DEFAULTS.allowSensitive)
-    .description('Allow publishing when the secret scan finds credential-shaped files. Not recommended.'),
+    .description('Allow publishing when the secret scan finds credential-shaped files. Not recommended.')
+    .volatile(),
   autoIgnore: z.boolean().default(DEFAULTS.autoIgnore)
-    .description('Write a generated .gitignore when the project has none.'),
+    .description('Write a generated .gitignore when the project has none.')
+    .volatile(),
   timeoutMs: z.number().default(DEFAULTS.timeoutMs)
-    .description('Timeout for one publish (milliseconds).'),
+    .description('Timeout for one publish (milliseconds).')
+    .volatile(),
   maxScanFiles: z.number().default(DEFAULTS.maxScanFiles)
-    .description('Maximum files inspected by the credential scan.'),
+    .description('Maximum files inspected by the credential scan.')
+    .volatile(),
 })

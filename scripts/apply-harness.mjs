@@ -11,11 +11,13 @@
  * `apply()` body itself is never reimplemented here.
  *
  * It then asserts the harness contract:
- *   - one settings namespace registration (`github-aide`, applies: 'live'),
+ *   - inject requires only `credentials` and `tools`,
+ *   - every Config field is a `.volatile()` live reference (DSH 0.4 settings form),
  *   - three tools (`github_publish`, `github_status`, `github_configure`),
  *   - four `webServer` routes under `/plugins/dsh-github-aide/`,
  *   - effect-scoped disposers that unregister every route,
- *   - graceful degradation when `webServer` or `settings` is absent.
+ *   - live Config references are read on every call,
+ *   - graceful degradation when `webServer` is absent.
  *
  * Usage: node scripts/apply-harness.mjs
  */
@@ -60,6 +62,7 @@ function schema(kind) {
     kind,
     default(value) { state.defaultValue = value; return node },
     description(text) { state.description = text; return node },
+    volatile() { node._volatile = true; return node },
   }
   return node
 }
@@ -140,13 +143,11 @@ async function prepareApp() {
 
 /**
  * Build a fake Cordis context instrumented with every registration the plugin makes.
- * @param {{ withWebServer?: boolean, withSettings?: boolean }} [options]
+ * @param {{ withWebServer?: boolean }} [options]
  */
 function fakeContext(options = {}) {
   const withWebServer = options.withWebServer !== false
-  const withSettings = options.withSettings !== false
   const log = []
-  const settings = []
   const tools = []
   const routes = []
   const effects = []
@@ -179,22 +180,6 @@ function fakeContext(options = {}) {
       },
     },
   }
-  if (withSettings) {
-    services.settings = {
-      register(namespace, schema, opts) {
-        if (settings.some(entry => entry.namespace === namespace)) {
-          throw new Error(`settings namespace "${namespace}" is already registered`)
-        }
-        settings.push({ namespace, schema, opts })
-        return {
-          get: () => ({}),
-          update: async () => {},
-          replace: async () => {},
-          watch: () => () => {},
-        }
-      },
-    }
-  }
   if (withWebServer) {
     services.webServer = {
       register(route) {
@@ -210,7 +195,6 @@ function fakeContext(options = {}) {
     // Real Cordis exposes injected services as own properties on the context.
     tools: services.tools,
     credentials: services.credentials,
-    ...(services.settings === undefined ? {} : { settings: services.settings }),
     ...(services.webServer === undefined ? {} : { webServer: services.webServer }),
     logger: {
       info(...args) { log.push(['info', args]) },
@@ -230,7 +214,7 @@ function fakeContext(options = {}) {
       return disposer
     },
   }
-  return { ctx, settings, tools, routes, effects, disposers, log, services }
+  return { ctx, tools, routes, effects, disposers, log, services }
 }
 
 /** A tiny project directory for tool-execution smoke checks. */
@@ -266,6 +250,23 @@ console.log(`plugin name : ${mod.name}`)
 console.log(`inject      : ${JSON.stringify(mod.inject)}`)
 console.log(`Config is   : ${typeof mod.Config}`)
 
+check('inject requires only credentials and tools', () => {
+  const names = [...mod.inject].sort()
+  if (JSON.stringify(names) !== JSON.stringify(['credentials', 'tools'])) {
+    throw new Error(`unexpected inject list: ${JSON.stringify(mod.inject)}`)
+  }
+})
+
+check('Config marks every editable field as a volatile live reference', () => {
+  const shape = mod.Config?.shape
+  if (shape === null || typeof shape !== 'object') throw new Error('Config schema exposes no shape')
+  const expected = ['allowSensitive', 'autoIgnore', 'autoInit', 'branch', 'commitMessage', 'maxScanFiles', 'owner', 'timeoutMs', 'visibility']
+  for (const key of expected) {
+    if (shape[key] === undefined) throw new Error(`Config field "${key}" is missing`)
+    if (shape[key]._volatile !== true) throw new Error(`Config field "${key}" is not volatile()`)
+  }
+})
+
 // ---------------------------------------------------------------- full wiring
 
 const wired = fakeContext()
@@ -278,17 +279,6 @@ try {
 
 check('apply() completes without throwing', () => {
   if (applyError !== undefined) throw applyError
-})
-
-check('apply() registers exactly one settings namespace', () => {
-  if (wired.settings.length !== 1) {
-    throw new Error(`expected 1 settings registration, got ${wired.settings.length}`)
-  }
-  const [entry] = wired.settings
-  if (entry.namespace !== 'github-aide') throw new Error(`unexpected namespace: ${entry.namespace}`)
-  if (entry.schema === undefined) throw new Error('the settings registration carries no schema')
-  if (entry.opts?.applies !== 'live') throw new Error(`expected applies:'live', got ${entry.opts?.applies}`)
-  if (entry.opts?.applies === 'restart') throw new Error('the namespace must not require a restart')
 })
 
 check('apply() registers the three documented tools', () => {
@@ -365,21 +355,6 @@ check('apply() still registers the tools without a webServer service', () => {
   if (headlessError !== undefined) throw headlessError
   if (headless.tools.length !== 3) throw new Error(`expected 3 tools, got ${headless.tools.length}`)
   if (headless.routes.length !== 0) throw new Error('routes must not be mounted without webServer')
-  if (headless.settings.length !== 1) throw new Error('the settings namespace must still be registered')
-})
-
-const noSettings = fakeContext({ withSettings: false })
-let noSettingsError
-try {
-  await mod.apply(noSettings.ctx, {})
-} catch (error) {
-  noSettingsError = error
-}
-
-check('apply() degrades gracefully without a settings service', () => {
-  if (noSettingsError !== undefined) throw noSettingsError
-  if (noSettings.tools.length !== 3) throw new Error(`expected 3 tools, got ${noSettings.tools.length}`)
-  if (noSettings.routes.length !== 4) throw new Error(`expected 4 routes, got ${noSettings.routes.length}`)
 })
 
 check('two contexts can be applied independently', async () => {
@@ -388,7 +363,50 @@ check('two contexts can be applied independently', async () => {
   await mod.apply(first.ctx, {})
   await mod.apply(second.ctx, {})
   if (first.tools.length !== 3 || second.tools.length !== 3) throw new Error('tool registration is not per-context')
-  if (first.settings.length !== 1 || second.settings.length !== 1) throw new Error('settings registration is not per-context')
+  if (first.routes.length !== 4 || second.routes.length !== 4) throw new Error('route registration is not per-context')
+})
+
+check('live Config references are read on each call through the status route', async () => {
+  let visibility = 'private'
+  let timeoutMs = 600000
+  const live = fakeContext()
+  await mod.apply(live.ctx, {
+    visibility: { get: () => visibility },
+    timeoutMs: { get: () => timeoutMs },
+  })
+  const route = live.routes.find(entry => entry.path === '/plugins/dsh-github-aide/status')
+  if (route === undefined) throw new Error('status route missing')
+  const callStatus = () => new Promise((resolve, reject) => {
+    let status = 0
+    const res = {
+      writeHead(code) { status = code },
+      end(body) {
+        try {
+          resolve({ status, body: JSON.parse(body) })
+        } catch (error) {
+          reject(error)
+        }
+      },
+    }
+    Promise.resolve(route.handler({ method: 'GET', headers: { host: '127.0.0.1:56795' }, url: route.path }, res)).catch(reject)
+  })
+  const saved = { GITHUB_TOKEN: process.env.GITHUB_TOKEN, GH_TOKEN: process.env.GH_TOKEN }
+  delete process.env.GITHUB_TOKEN
+  delete process.env.GH_TOKEN
+  try {
+    const first = await callStatus()
+    if (first.status !== 200) throw new Error(`status route returned HTTP ${first.status}`)
+    if (first.body?.result?.defaults?.visibility !== 'private') throw new Error('initial volatile visibility was not read')
+    if (first.body?.result?.defaults?.timeoutMs !== 600000) throw new Error('initial volatile timeout was not read')
+    visibility = 'public'
+    timeoutMs = 123000
+    const second = await callStatus()
+    if (second.body?.result?.defaults?.visibility !== 'public') throw new Error('updated volatile visibility was not read')
+    if (second.body?.result?.defaults?.timeoutMs !== 123000) throw new Error('updated volatile timeout was not read')
+  } finally {
+    if (saved.GITHUB_TOKEN !== undefined) process.env.GITHUB_TOKEN = saved.GITHUB_TOKEN
+    if (saved.GH_TOKEN !== undefined) process.env.GH_TOKEN = saved.GH_TOKEN
+  }
 })
 
 // ----------------------------------------------------- tool execution wiring

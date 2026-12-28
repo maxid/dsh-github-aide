@@ -33,7 +33,7 @@ DSH:  Published 12 changed files to maxid/my-project (branch main).
 
 ## Requirements
 
-- DeepSeek Harness `^0.3.0-rc.4` (verified on `0.3.0-rc.4`; on `0.3.0-rc.3` or older stay on the matching old tag)
+- DeepSeek Harness `^0.4.0-rc.1` (verified on `0.4.0-rc.1`; on `0.3.x` stay on `dsh-v0.3.0-rc.4`, and see the version table for older releases)
 - Node.js **22+**
 - `git` on `PATH` (no `gh` CLI needed)
 - A GitHub personal access token
@@ -44,17 +44,18 @@ Each tag mirrors one official [DeepSeek Harness release](https://github.com/deep
 
 | DSH version | Plugin tag | Verification |
 |---|---|---|
-| `0.3.0-rc.4` (latest / current desktop) | `dsh-v0.3.0-rc.4` | ✅ booted a real Web profile on 2026-12-19: host tools/settings/routes registered (401 anonymously, 200 signed in) and the client bundle is in the client graph (runtime code is byte-identical to 0.1.2, whose sidebar entry was rendered by headless Chrome on rc.4 on 2026-12-18) |
+| `0.4.0-rc.1` (latest / current desktop) | `dsh-v0.4.0-rc.1` | ✅ booted a real 0.4.0-rc.1 Web profile on 2026-12-28: the 3 host tools, 4 routes and volatile Config reads worked (custom config was reflected in status.defaults; 401 anonymously, 200 signed in); headless Chrome rendered the “GitHub Aide” sidebar entry and opened the main panel |
+| `0.3.0-rc.4` (0.3.x line) | `dsh-v0.3.0-rc.4` | ✅ booted a real Web profile on 2026-12-19: host tools/settings/routes registered (401 anonymously, 200 signed in) and the client bundle is in the client graph (runtime code is byte-identical to 0.1.2, whose sidebar entry was rendered by headless Chrome on rc.4 on 2026-12-18) |
 | `0.3.0-rc.3` | `dsh-v0.3.0-rc.3` | ✅ booted a real Web profile on 2026-12-17: host tools/settings/routes registered; headless Chrome rendered the “GitHub Aide” sidebar entry, clicking it rendered the main panel and fetched its status (401 anonymously, 200 signed in) |
 | `0.2.1-rc.5` (0.2.x line) | `dsh-v0.2.1-rc.5` | ✅ booted a real Web profile on 2026-11-02: host tools/settings/routes registered, client bundle loaded |
 | `0.2.1-rc.3` (0.2.1 baseline) | `dsh-v0.2.1-rc.3` | ✅ daily desktop use at the time (tools and panel both work) |
 
-`engines.dsh` declares `^0.3.0-rc.4` (that is `>=0.3.0-rc.4 <0.4.0-0`): it accepts 0.3.0-rc.4, later 0.3.0-rc.x, 0.3.0 final and 0.3.x, and rejects 0.3.0-rc.3 or older and 0.4.0 (prereleases included). Older DSH versions keep using their matching old tag (for example `0.3.0-rc.3` uses `dsh-v0.3.0-rc.3`, `0.2.x` uses `dsh-v0.2.1-rc.5`). Since DSH 0.3, route admission requires a signed-in DSH session by default; this plugin states `auth: 'required'` explicitly on its panel routes.
+`engines.dsh` declares `^0.4.0-rc.1` (that is `>=0.4.0-rc.1 <0.5.0-0`): it accepts 0.4.0-rc.1 and later 0.4.x (including 0.4.0 final), and rejects 0.3.x or older and 0.5.0. Older DSH versions keep using their matching old tag (`0.3.x` uses `dsh-v0.3.0-rc.4`, `0.3.0-rc.3` uses `dsh-v0.3.0-rc.3`, `0.2.x` uses `dsh-v0.2.1-rc.5`). Since DSH 0.3, route admission requires a signed-in DSH session by default; this plugin states `auth: 'required'` explicitly on its panel routes. DSH 0.4 plugin settings use Cordis `.volatile()` live Config references.
 
 Install for a specific DSH version:
 
 ```bash
-dsh plugin --profile desktop add "github:maxid/dsh-github-aide#dsh-v0.3.0-rc.4"
+dsh plugin --profile desktop add "github:maxid/dsh-github-aide#dsh-v0.4.0-rc.1"
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for details.
@@ -90,7 +91,7 @@ A GitHub personal access token, from three sources in priority order:
 | classic | `repo` (`public_repo` is enough for public-only) |
 | fine-grained | **Contents: Read and write**; **Administration: Read and write** (or account-level **Repository creation**) if the plugin should create repositories |
 
-The token is stored in the DSH **credential store** (`github-aide` scope), never in `settings.yaml`. Every token shape is redacted before it reaches a log or the transcript — including git's habit of quoting the remote URL back in errors.
+The token is stored in the DSH **credential store** (`github-aide` scope), never in plugin config (profile patch or settings form). Every token shape is redacted before it reaches a log or the transcript — including git's habit of quoting the remote URL back in errors.
 
 ## Tools
 
@@ -137,7 +138,7 @@ The browser half only ever receives booleans, logins, and result facts; the toke
 
 ## Settings
 
-Namespace **`github-aide`**, editable under **Settings → Plugins** or in the profile's `cordis.patch.yml`:
+Namespace **`github-aide`** (the profile entry id). Its fields are Cordis `.volatile()` live config: DSH 0.4's SettingsForms API can describe and update them, and the plugin reads the new values on the next call; the stock plugin page does not auto-generate third-party forms, so configure it directly in the profile's `cordis.patch.yml`:
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -183,9 +184,9 @@ Routes accept only same-origin/loopback requests.
 ## Verification
 
 ```bash
-node --test test/*.test.mjs     # 128 checks: pure logic + fake API + real git, offline
+node --test test/*.test.mjs     # 129 checks: pure logic + fake API + real git, offline
 node test/verify.mjs            # 32 checks, self-contained runner
-node scripts/apply-harness.mjs  # 12 checks: fake Cordis ctx, apply() registers 3 tools, 4 routes, 1 settings namespace
+node scripts/apply-harness.mjs  # 13 checks: fake Cordis ctx, 3 tools, 4 routes, live volatile Config reads
 node scripts/live-smoke.mjs     # 11 checks: real git against a local bare remote
 node scripts/http-check.mjs http://127.0.0.1:PORT  # probe a running host (skips when the plugin is not mounted)
 ```
@@ -194,11 +195,11 @@ Everything runs offline: no DSH packages, no network, no real GitHub token.
 
 ### Real DSH version check
 
-Cross-version compatibility is verified against real runtimes (see the version-tag table). For `0.3.0-rc.4`:
+Cross-version compatibility is verified against real runtimes (see the version-tag table). For `0.4.0-rc.1`:
 
 ```bash
 # isolated DSH home, so the desktop profile is untouched
-export DSH_HOME=/tmp/dsh-rc5-home
+export DSH_HOME=/tmp/dsh-040-rc1-home
 dsh plugin --profile compat add "link:$PWD"
 dsh --profile compat --no-open --port 3199
 # Since DSH 0.3, sign in like a browser with the printed token URL first to get a session cookie:
@@ -206,14 +207,14 @@ curl -sSL -c cookies.txt "http://127.0.0.1:3199/?token=<token printed at startup
 curl -s -b cookies.txt "http://127.0.0.1:3199/plugins/dsh-github-aide/status"
 ```
 
-`status` reporting `capabilities.tools/credentials/webServer` as `true` proves the host half registered its tools, settings, and routes on a real DSH runtime. Since DSH 0.3 the route requires a signed-in session: send the cookie obtained by opening the printed login URL (anonymous requests get 401).
+`status` reporting `capabilities.tools/credentials/webServer` as `true` proves the host half registered its tools, volatile configuration, and routes on a real DSH runtime. Since DSH 0.3 the route requires a signed-in session: send the cookie obtained by opening the printed login URL (anonymous requests get 401).
 
 ## Layout
 
 ```
-index.js          host half: settings, three agent tools, HTTP routes
+index.js          host half: live Config, three agent tools, HTTP routes
 client.js         web panel
-lib/config.js     settings defaults + credential-store token
+lib/config.js     config defaults + volatile reference reads + credential-store token
 lib/github.js     minimal GitHub REST client (viewer / scopes / find / create)
 lib/git.js        git subprocess layer + in-memory askpass + force-with-lease
 lib/detect.js     stack detection, .gitignore, secret signatures, identity

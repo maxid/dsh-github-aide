@@ -17,6 +17,7 @@ import {
   createTokenStore,
   environmentToken,
   normalizeConfig,
+  readLiveConfig,
   resolveToken,
 } from '../lib/config.js'
 
@@ -93,6 +94,29 @@ test('normalizeConfig fills every default from nothing', () => {
   assert.deepEqual(normalizeConfig(undefined), { ...DEFAULTS })
   assert.deepEqual(normalizeConfig(null), { ...DEFAULTS })
   assert.deepEqual(normalizeConfig({}), { ...DEFAULTS })
+})
+
+test('readLiveConfig unwraps DSH 0.4 volatile references on each read', () => {
+  let visibility = 'public'
+  let timeoutMs = 120000
+  const config = {
+    owner: { get: () => 'octocat' },
+    visibility: { get: () => visibility },
+    timeoutMs: { get: () => timeoutMs },
+    autoInit: true,
+  }
+  assert.deepEqual(readLiveConfig(config), {
+    ...DEFAULTS,
+    owner: 'octocat',
+    visibility: 'public',
+    timeoutMs: 120000,
+    autoInit: true,
+  })
+  visibility = 'internal'
+  timeoutMs = 123000
+  assert.equal(readLiveConfig(config).visibility, 'internal')
+  assert.equal(readLiveConfig(config).timeoutMs, 123000)
+  assert.deepEqual(readLiveConfig(undefined), { ...DEFAULTS })
 })
 
 test('normalizeConfig keeps valid values', () => {

@@ -33,7 +33,7 @@ DSH：  已把 12 个变更文件发布到 maxid/my-project（分支 main）。
 
 ## 环境要求
 
-- DeepSeek Harness `^0.3.0-rc.4`（已在 `0.3.0-rc.4` 上验证；仍在使用 `0.3.0-rc.3` 及更早版本请固定旧 tag）
+- DeepSeek Harness `^0.4.0-rc.1`（已在 `0.4.0-rc.1` 上验证；`0.3.x` 请固定旧 tag `dsh-v0.3.0-rc.4`，更早版本见下方版本对应表）
 - Node.js **22+**
 - `PATH` 中有 `git`（不需要 `gh` CLI）
 - 一个 GitHub personal access token
@@ -44,17 +44,18 @@ DSH：  已把 12 个变更文件发布到 maxid/my-project（分支 main）。
 
 | DSH 版本 | 对应插件 tag | 验证情况 |
 |---|---|---|
-| `0.3.0-rc.4`（当前最新 / 当前桌面版） | `dsh-v0.3.0-rc.4` | ✅ 2026-12-19 在隔离 profile 中真实启动 Web 验证：Host 工具/设置/路由注册成功（匿名 401、已登录 200），client bundle 进入客户端图（运行时代码与 0.1.2 逐字节相同；0.1.2 已于 2026-12-18 在 rc.4 上由无头 Chrome 验证侧边栏入口渲染） |
+| `0.4.0-rc.1`（当前最新 / 当前桌面版） | `dsh-v0.4.0-rc.1` | ✅ 2026-12-28 在隔离 profile 中真实启动 0.4.0-rc.1 Web 验证：Host 的 3 个工具、4 条路由与 volatile Config 读取成功（自定义配置反映到 status.defaults；匿名 401、登录 200）；无头 Chrome 渲染侧边栏「GitHub Aide」入口并打开主面板 |
+| `0.3.0-rc.4`（0.3.x 兼容线） | `dsh-v0.3.0-rc.4` | ✅ 2026-12-19 在隔离 profile 中真实启动 Web 验证：Host 工具/设置/路由注册成功（匿名 401、已登录 200），client bundle 进入客户端图（运行时代码与 0.1.2 逐字节相同；0.1.2 已于 2026-12-18 在 rc.4 上由无头 Chrome 验证侧边栏入口渲染） |
 | `0.3.0-rc.3` | `dsh-v0.3.0-rc.3` | ✅ 2026-12-17 在独立 profile 中真实启动 Web 验证：Host 工具/设置/路由注册成功；无头 Chrome 渲染出侧边栏「GitHub Aide」入口，点击后主面板正常渲染并拉取状态（匿名 401、已登录 200） |
 | `0.2.1-rc.5`（0.2.x 兼容线） | `dsh-v0.2.1-rc.5` | ✅ 2026-11-02 在独立 profile 中真实启动 Web 验证：Host 工具/设置/路由注册成功，Client bundle 正常加载 |
 | `0.2.1-rc.3`（0.2.1 基线） | `dsh-v0.2.1-rc.3` | ✅ 当时桌面版日常使用验证（工具与面板均可用） |
 
-`package.json` 的 `engines.dsh` 声明 `^0.3.0-rc.4`（即 `>=0.3.0-rc.4 <0.4.0-0`）：接受 0.3.0-rc.4、后续 0.3.0-rc.x、0.3.0 正式版和 0.3.x，拒绝 0.3.0-rc.3 及更早版本与 0.4.0（含预发布）。较旧的 DSH 继续使用对应旧 tag（如 `0.3.0-rc.3` 用 `dsh-v0.3.0-rc.3`，`0.2.x` 用 `dsh-v0.2.1-rc.5`）。DSH 0.3 起路由准入默认要求已登录的 DSH 会话，本插件的面板接口显式声明 `auth: 'required'`。
+`package.json` 的 `engines.dsh` 声明 `^0.4.0-rc.1`（即 `>=0.4.0-rc.1 <0.5.0-0`）：接受 0.4.0-rc.1 及其后的 0.4.x（含 0.4.0 正式版），拒绝 0.3.x 及更早版本与 0.5.0。较旧的 DSH 继续使用对应旧 tag（`0.3.x` 用 `dsh-v0.3.0-rc.4`，`0.3.0-rc.3` 用 `dsh-v0.3.0-rc.3`，`0.2.x` 用 `dsh-v0.2.1-rc.5`）。DSH 0.3 起路由准入默认要求已登录的 DSH 会话，本插件的面板接口显式声明 `auth: 'required'`；DSH 0.4 的插件设置使用 Cordis `.volatile()` 实时配置引用。
 
 按 DSH 版本安装：
 
 ```bash
-dsh plugin --profile desktop add "github:maxid/dsh-github-aide#dsh-v0.3.0-rc.4"
+dsh plugin --profile desktop add "github:maxid/dsh-github-aide#dsh-v0.4.0-rc.1"
 ```
 
 详细变更见 [CHANGELOG.md](CHANGELOG.md)。
@@ -90,7 +91,7 @@ node scripts/install.mjs --profile desktop
 | classic | `repo`（只发公开仓库可用 `public_repo`） |
 | fine-grained | **Contents: Read and write**；若让插件建仓库还需 **Administration: Read and write**（或账户级 **Repository creation**） |
 
-存储的令牌保存在 DSH **凭据库**（`github-aide` 作用域），不会写进 `settings.yaml`。所有 token 形态在进入日志或对话前都会被遮蔽，包括 git 报错时回显 remote URL 的情况。
+存储的令牌保存在 DSH **凭据库**（`github-aide` 作用域），不会写进插件配置（profile patch 或设置表单）。所有 token 形态在进入日志或对话前都会被遮蔽，包括 git 报错时回显 remote URL 的情况。
 
 ## 工具
 
@@ -137,7 +138,7 @@ node scripts/install.mjs --profile desktop
 
 ## 设置
 
-命名空间 **`github-aide`**，可在 **设置 → 插件** 中编辑，也可在 profile 的 `cordis.patch.yml` 里配置：
+命名空间 **`github-aide`**（profile 条目 id）。字段是 Cordis `.volatile()` 实时配置：DSH 0.4 的 SettingsForms API 可描述并更新它们，插件在下一次调用时读取新值；当前官方插件页不自动生成第三方表单，请直接在 profile 的 `cordis.patch.yml` 里配置：
 
 | 键 | 默认值 | 含义 |
 |---|---|---|
@@ -183,9 +184,9 @@ node scripts/install.mjs --profile desktop
 ## 验证
 
 ```bash
-node --test test/*.test.mjs     # 128 项：纯逻辑 + 假 API + 真实 git 的离线端到端
+node --test test/*.test.mjs     # 129 项：纯逻辑 + 假 API + 真实 git 的离线端到端
 node test/verify.mjs            # 32 项，自带的轻量断言运行器
-node scripts/apply-harness.mjs  # 12 项：用假 Cordis ctx 验证 apply() 注册 3 个工具、4 条路由、1 个设置命名空间
+node scripts/apply-harness.mjs  # 13 项：用假 Cordis ctx 验证 3 个工具、4 条路由、volatile 配置实时读取
 node scripts/live-smoke.mjs     # 11 项：真实 git + 本地 bare 仓库的发布/分叉/冲突/强制推送
 node scripts/http-check.mjs http://127.0.0.1:PORT  # 对已启动的 host 做 HTTP 探测（未安装时自动跳过）
 ```
@@ -194,11 +195,11 @@ node scripts/http-check.mjs http://127.0.0.1:PORT  # 对已启动的 host 做 HT
 
 ### 真实 DSH 版本验证
 
-跨版本兼容性用真实运行时验证（见「版本对应」表）。以 `0.3.0-rc.4` 为例：
+跨版本兼容性用真实运行时验证（见「版本对应」表）。以 `0.4.0-rc.1` 为例：
 
 ```bash
 # 独立的 DSH home，避免影响桌面版 profile
-export DSH_HOME=/tmp/dsh-rc5-home
+export DSH_HOME=/tmp/dsh-040-rc1-home
 dsh plugin --profile compat add "link:$PWD"
 dsh --profile compat --no-open --port 3199
 # DSH 0.3 起先像浏览器一样用启动日志里的 token URL 登录，拿到会话 Cookie：
@@ -206,14 +207,14 @@ curl -sSL -c cookies.txt "http://127.0.0.1:3199/?token=<启动时打印的 token
 curl -s -b cookies.txt "http://127.0.0.1:3199/plugins/dsh-github-aide/status"
 ```
 
-`status` 返回 `capabilities.tools/credentials/webServer` 均为 `true`，说明 Host 半已在真实 DSH 上完成工具、设置与路由注册。DSH 0.3 起该接口要求登录会话：需带启动 URL 登录后的 Cookie 请求（匿名请求返回 401）。
+`status` 返回 `capabilities.tools/credentials/webServer` 均为 `true`，说明 Host 半已在真实 DSH 上完成工具、volatile 配置与路由注册。DSH 0.3 起该接口要求登录会话：需带启动 URL 登录后的 Cookie 请求（匿名请求返回 401）。
 
 ## 目录结构
 
 ```
-index.js          Host 半：设置、3 个 agent 工具、HTTP 路由
+index.js          Host 半：实时 Config、3 个 agent 工具、HTTP 路由
 client.js         Web 面板
-lib/config.js     设置默认值 + 凭据库 token 存取
+lib/config.js     配置默认值与 volatile 引用读取 + 凭据库 token 存取
 lib/github.js     最小 GitHub REST 客户端（viewer / scopes / 查仓库 / 建仓库）
 lib/git.js        git 子进程封装 + 内存 askpass + force-with-lease
 lib/detect.js     技术栈识别、.gitignore、凭据特征、身份推导
