@@ -2,13 +2,13 @@
 
 本仓库的 tag 与 [DeepSeek Harness 官方版本](https://github.com/deepseek-ai/deepseek-harness/releases)一一对应，命名沿用官方的 `dsh-v<版本>`。一个 tag 表示"该插件状态已在这个 DSH 版本上验证"。
 
-## dsh-v0.4.0-rc.1 — 2026-12-28
+## dsh-v0.4.1-alpha.1 — 2026-12-31
 
-适配 DSH `0.4.0-rc.1`（当前最新 / 当前桌面版），旧 tag 保留用于旧 DSH。
+适配 DSH `0.4.1-alpha.1`（当前最新 / 当前桌面版），旧 tag 保留用于旧 DSH。
 
 ### 变更
 
-- `engines.dsh` 由 `^0.3.0-rc.4` 调整为 `^0.4.0-rc.1`：接受 0.4.0-rc.1 及其后的 0.4.x（含 0.4.0 正式版）；0.3.x 继续使用 `dsh-v0.3.0-rc.4`。
+- `engines.dsh` 由 `^0.3.0-rc.4` 调整为 `^0.4.1-alpha.1`：接受 0.4.1-alpha.1 及其后的 0.4.x（含 0.4.1 正式版），拒绝 0.4.0 及更早版本；0.3.x 继续使用 `dsh-v0.3.0-rc.4`。
 - 版本 `0.1.3` → `0.1.4`。
 - **适配 DSH 0.4 的设置 API**：0.4 的 `ctx.settings`（`SettingsForms`）不再提供 `register(namespace, schema, { applies: 'live' })`。移除该注册分支与对 `settings` 服务的强依赖；`Config` 的 9 个可编辑字段改为 `.volatile()` 实时引用；新增 `readLiveConfig()` 在每次工具调用/HTTP 请求时通过 `.get()` 读取当前值（同时兼容普通配置对象）。
 - `scripts/apply-harness.mjs`：fake schemastery 支持 `.volatile()`；断言 `inject` 仅 `credentials`/`tools`、全部 Config 字段为 volatile、status 路由读取自定义及更新后的配置引用；移除旧 settings namespace 注册断言。
@@ -16,10 +16,11 @@
 - README / README.en 更新版本对应表、`engines.dsh` 说明、安装 tag、设置说明与验证计数。
 - 其余核对通过无需改动：`defineTool` 的参数/输出 DSL 兼容；`credentialKey` 与 `credentials` 服务方法（`readRecord`/`modifyRecord`/`describeRecord`/`deleteRecord`）兼容；`webServer.register({ kind, path, handler, auth: 'required' })` 兼容；客户端 `dsh.client.inject` 的 `@deepseek-ai/dsh-client-ui-renderer` 与 `@deepseek-ai/dsh-client-locale` 仍存在，`slots.register`/`inject`/`locale` 与 module loader 协议仍兼容。
 
-### 升级指南核对（0.3.0-rc.4 → 0.4.0-rc.1）
+### 升级指南核对（0.3.0-rc.4 → 0.4.1-alpha.1）
 
 - 未发现专门覆盖 `settings.register` 移除的升级指南条目；直接核对 0.4 `dsh-settings` 源码确认 `SettingsForms` 只提供 `configure`/`describe`/`update`/`replace`/`mutate` 等表单方法，已按 `.volatile()` 配置引用迁移。
 - 0.4 官方插件页当前不自动渲染第三方 `.volatile()` 表单（`dsh-settings` README 亦注明没有已发布客户端按 `autoGenerate` 生成页面）；插件字段仍通过 SettingsForms 描述符/API 可见可写，profile `cordis.patch.yml` 配置与 Host 实时读取已验证。
+- `v0.4.1-alpha.1` 指南段（`agentPresets.select`、`browser-binary-results`、Cordis bail/FiberError/fiber 身份与信号、`writeText/writeBytes` 创建模式、本地 shell provider、会话模式、侧栏文本预览需 code viewer、`IWorkspaces.insideInstallationDirectory` 等）均不涉及本插件使用面。
 - CUA、Forge、workspace 环境、会话搜索、Node PTC、子代理、LLM 类型声明、计时器服务等指南项不在本插件 Host/Client 使用面内。
 
 ### 验证
@@ -28,10 +29,9 @@
 - `node test/verify.mjs`：**32 项全部通过**。
 - `node scripts/apply-harness.mjs`：**13 项全部通过**（含 volatile 配置实时读取）。
 - `node scripts/live-smoke.mjs`：**11 项全部通过**。
-- **DSH 0.4.0-rc.1**：隔离 `DSH_HOME=/tmp/dsh-aide04-home`（端口 56798，未使用真实 profile），以 `link:` 方式装入本仓库并设置自定义 `github-aide` 配置（`owner: octocat`、`visibility: public`、`timeoutMs: 123000`）：
+- **DSH 0.4.1-alpha.1**：隔离 `DSH_HOME=/tmp/dsh-aide041-home`（端口 56798，未使用真实 profile），以 `link:` 方式装入本仓库并设置自定义 `github-aide` 配置（`owner: octocat`、`visibility: public`、`timeoutMs: 123000`）：
   - 插件加载正常；`GET /plugins/dsh-github-aide/status` 匿名返回 401，带登录 cookie 返回 200；`capabilities.tools/credentials/webServer` 均为 `true`；`defaults` 正确反映自定义配置。
   - 无头 Chrome 渲染出侧边栏「GitHub Aide」入口，点击后主面板显示「访问令牌」「保存并校验」「预检（只读）」「发布到 GitHub」，状态请求返回 200，无页面或 console error。
-  - 插件页「设置」标签在 stock 0.4 客户端为空（同上的客户端未实现自动表单）；并非加载错误。
 
 ## dsh-v0.3.0-rc.4 — 2026-12-19
 

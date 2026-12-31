@@ -33,7 +33,7 @@ DSH:  Published 12 changed files to maxid/my-project (branch main).
 
 ## Requirements
 
-- DeepSeek Harness `^0.4.0-rc.1` (verified on `0.4.0-rc.1`; on `0.3.x` stay on `dsh-v0.3.0-rc.4`, and see the version table for older releases)
+- DeepSeek Harness `^0.4.1-alpha.1` (verified on `0.4.1-alpha.1`; on `0.3.x` stay on `dsh-v0.3.0-rc.4`, and see the version table for older releases)
 - Node.js **22+**
 - `git` on `PATH` (no `gh` CLI needed)
 - A GitHub personal access token
@@ -44,18 +44,18 @@ Each tag mirrors one official [DeepSeek Harness release](https://github.com/deep
 
 | DSH version | Plugin tag | Verification |
 |---|---|---|
-| `0.4.0-rc.1` (latest / current desktop) | `dsh-v0.4.0-rc.1` | ✅ booted a real 0.4.0-rc.1 Web profile on 2026-12-28: the 3 host tools, 4 routes and volatile Config reads worked (custom config was reflected in status.defaults; 401 anonymously, 200 signed in); headless Chrome rendered the “GitHub Aide” sidebar entry and opened the main panel |
+| `0.4.1-alpha.1` (latest / current desktop) | `dsh-v0.4.1-alpha.1` | ✅ booted a real 0.4.1-alpha.1 Web profile on 2026-12-31: the 3 host tools, 4 routes and volatile Config reads worked (custom config was reflected in status.defaults; 401 anonymously, 200 signed in); headless Chrome rendered the “GitHub Aide” sidebar entry and opened the main panel |
 | `0.3.0-rc.4` (0.3.x line) | `dsh-v0.3.0-rc.4` | ✅ booted a real Web profile on 2026-12-19: host tools/settings/routes registered (401 anonymously, 200 signed in) and the client bundle is in the client graph (runtime code is byte-identical to 0.1.2, whose sidebar entry was rendered by headless Chrome on rc.4 on 2026-12-18) |
 | `0.3.0-rc.3` | `dsh-v0.3.0-rc.3` | ✅ booted a real Web profile on 2026-12-17: host tools/settings/routes registered; headless Chrome rendered the “GitHub Aide” sidebar entry, clicking it rendered the main panel and fetched its status (401 anonymously, 200 signed in) |
 | `0.2.1-rc.5` (0.2.x line) | `dsh-v0.2.1-rc.5` | ✅ booted a real Web profile on 2026-11-02: host tools/settings/routes registered, client bundle loaded |
 | `0.2.1-rc.3` (0.2.1 baseline) | `dsh-v0.2.1-rc.3` | ✅ daily desktop use at the time (tools and panel both work) |
 
-`engines.dsh` declares `^0.4.0-rc.1` (that is `>=0.4.0-rc.1 <0.5.0-0`): it accepts 0.4.0-rc.1 and later 0.4.x (including 0.4.0 final), and rejects 0.3.x or older and 0.5.0. Older DSH versions keep using their matching old tag (`0.3.x` uses `dsh-v0.3.0-rc.4`, `0.3.0-rc.3` uses `dsh-v0.3.0-rc.3`, `0.2.x` uses `dsh-v0.2.1-rc.5`). Since DSH 0.3, route admission requires a signed-in DSH session by default; this plugin states `auth: 'required'` explicitly on its panel routes. DSH 0.4 plugin settings use Cordis `.volatile()` live Config references.
+`engines.dsh` declares `^0.4.1-alpha.1` (that is `>=0.4.1-alpha.1 <0.5.0-0`): it accepts 0.4.1-alpha.1 and later 0.4.x (including 0.4.1 final), and rejects 0.4.0 or older and 0.5.0. Older DSH versions keep using their matching old tag (`0.3.x` uses `dsh-v0.3.0-rc.4`, `0.3.0-rc.3` uses `dsh-v0.3.0-rc.3`, `0.2.x` uses `dsh-v0.2.1-rc.5`). Since DSH 0.3, route admission requires a signed-in DSH session by default; this plugin states `auth: 'required'` explicitly on its panel routes. DSH 0.4 plugin settings use Cordis `.volatile()` live Config references.
 
 Install for a specific DSH version:
 
 ```bash
-dsh plugin --profile desktop add "github:maxid/dsh-github-aide#dsh-v0.4.0-rc.1"
+dsh plugin --profile desktop add "github:maxid/dsh-github-aide#dsh-v0.4.1-alpha.1"
 ```
 
 See [CHANGELOG.md](CHANGELOG.md) for details.
@@ -195,11 +195,11 @@ Everything runs offline: no DSH packages, no network, no real GitHub token.
 
 ### Real DSH version check
 
-Cross-version compatibility is verified against real runtimes (see the version-tag table). For `0.4.0-rc.1`:
+Cross-version compatibility is verified against real runtimes (see the version-tag table). For `0.4.1-alpha.1`:
 
 ```bash
 # isolated DSH home, so the desktop profile is untouched
-export DSH_HOME=/tmp/dsh-040-rc1-home
+export DSH_HOME=/tmp/dsh-041-alpha1-home
 dsh plugin --profile compat add "link:$PWD"
 dsh --profile compat --no-open --port 3199
 # Since DSH 0.3, sign in like a browser with the printed token URL first to get a session cookie:
